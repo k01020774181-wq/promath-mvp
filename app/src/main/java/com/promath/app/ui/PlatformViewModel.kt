@@ -14,12 +14,17 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import org.json.JSONArray
+
+private const val fractionPath = "/study/grade5-fractions"
 
 data class PlatformState(
     val session: AuthSession? = null, val screen: String = "auth", val busy: Boolean = false,
     val error: String? = null, val courses: List<Course> = emptyList(), val course: Course? = null,
     val lessons: List<Lesson> = emptyList(), val lesson: Lesson? = null, val uploadProgress: Float? = null,
-    val endpoint: String = ""
+    val endpoint: String = "", val study: JSONObject? = null, val nextLesson: JSONObject? = null,
+    val records: JSONArray = JSONArray(), val selectedStudent: String = "",
+    val selectedName: String = "", val history: JSONObject? = null
 )
 class PlatformViewModel(application: Application) : AndroidViewModel(application) {
     private val store = SessionStore(application)
@@ -81,7 +86,32 @@ class PlatformViewModel(application: Application) : AndroidViewModel(application
         loadLessons(); mutable.update { it.copy(screen = "course") }
     }
     fun openLesson(lesson: Lesson) { if (!s.busy) mutable.update { it.copy(lesson = lesson, screen = "lesson", error = null) } }
-    fun back() { if (!s.busy) mutable.update { it.copy(screen = when (it.screen) { "player" -> "lesson"; "lesson" -> "course"; else -> "home" }, error = null) } }
+    fun back() { if (!s.busy) mutable.update { it.copy(screen = when (it.screen) {
+        "player" -> "lesson"; "lesson" -> "course"; "fractionNext" -> "fractions"
+        "fractionHistory" -> "fractionRecords"; else -> "home"
+    }, error = null) } }
+
+    fun openStudy() = action {
+        val progress = JSONObject(api.request(fractionPath, token = token()))
+        mutable.update { it.copy(screen = "fractions", study = progress) }
+    }
+    fun studyAction(kind: String, answer: String = "") = action {
+        val body = JSONObject().put("revision", s.study!!.getInt("revision")).put("action", kind).put("answer", answer)
+        val progress = JSONObject(api.request(fractionPath, "POST", token(), body))
+        mutable.update { it.copy(study = progress) }
+    }
+    fun openFractionNext() = action {
+        val preview = JSONObject(api.request("$fractionPath/next", token = token()))
+        mutable.update { it.copy(screen = "fractionNext", nextLesson = preview) }
+    }
+    fun openRecords() = action {
+        val rows = JSONArray(api.request("$fractionPath/records", token = token()))
+        mutable.update { it.copy(screen = "fractionRecords", records = rows) }
+    }
+    fun openHistory(id: String, name: String, before: Int = 0) = action {
+        val rows = JSONObject(api.request("$fractionPath/records/$id?before=$before", token = token()))
+        mutable.update { it.copy(screen = "fractionHistory", selectedStudent = id, selectedName = name, history = rows) }
+    }
     fun createCourse(title: String, description: String) = action {
         val row = parseCourse(JSONObject(api.request("/courses", "POST", token(), JSONObject().put("title", title.trim()).put("description", description.trim()))))
         loadCourses(); mutable.update { it.copy(course = it.courses.first { c -> c.id == row.id }, lessons = emptyList(), screen = "course") }

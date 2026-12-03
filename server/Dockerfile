@@ -2,7 +2,7 @@ FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && useradd --create-home promath && mkdir /data && chown promath /data
-COPY app.py .
+COPY app.py fraction_study.py fraction_content.py ./
 USER promath
 ENV PROMATH_DATA=/data PROMATH_PRODUCTION=1
 EXPOSE 8080

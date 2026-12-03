@@ -3,7 +3,8 @@ param(
     [ValidateSet('serve', 'instructor', 'test')][string]$Mode = 'serve',
     [string]$Username,
     [string]$Name,
-    [int]$Port = 8080
+    [int]$Port = 8080,
+    [string]$BindAddress = '0.0.0.0'
 )
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
@@ -19,9 +20,9 @@ try {
         if (!$Username -or !$Name) { throw '-Username 아이디 -Name 이름을 입력하세요.' }
         & $taskRuntime app.py create-instructor --username $Username --name $Name
     } elseif ($Mode -eq 'test') {
-        & $taskRuntime -m unittest test_platform -v
+        & $taskRuntime -m unittest discover -v
     } else {
-        & $taskRuntime -m uvicorn app:app --host 0.0.0.0 --port $Port
+        & $taskRuntime -m uvicorn app:app --host $BindAddress --port $Port
     }
     if ($LASTEXITCODE -ne 0) { throw '서버 명령 실행 실패' }
 } finally { Pop-Location }

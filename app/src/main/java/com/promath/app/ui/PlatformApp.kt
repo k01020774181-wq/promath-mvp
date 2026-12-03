@@ -39,7 +39,7 @@ private tailrec fun Context.activity(): Activity? = when (this) { is Activity ->
     var createCourse by rememberSaveable { mutableStateOf(false) }
     var createLesson by rememberSaveable { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.upload(uri) }
-    LaunchedEffect(s.screen) { activity?.requestedOrientation = if (s.screen == "player") ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+    LaunchedEffect(s.screen) { activity?.requestedOrientation = if (s.screen in setOf("player", "fractions", "fractionNext")) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
     BackHandler(enabled = s.screen !in listOf("auth", "home")) { vm.back() }
     if (config) {
         var address by remember { mutableStateOf(s.endpoint) }
@@ -59,6 +59,10 @@ private tailrec fun Context.activity(): Activity? = when (this) { is Activity ->
         return
     }
     val user = s.session!!.user
+    if (s.screen in setOf("fractions", "fractionNext", "fractionRecords", "fractionHistory")) {
+        FractionScreen(s, vm)
+        return
+    }
     val owned = s.course?.owner == user.id && user.role == "instructor"
     PlatformPage(if (s.screen == "home") "PROMATH" else s.course?.title.orEmpty(), if (s.screen == "home") null else vm::back) {
         if (s.busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -70,6 +74,8 @@ private tailrec fun Context.activity(): Activity? = when (this) { is Activity ->
                     Text(if (user.role == "instructor") "강사 · ${user.name}" else user.name, color = Muted, fontSize = 13.sp)
                 }
                 if (user.role == "instructor") Primary("강좌 만들기", !s.busy) { createCourse = true }
+                if (user.role == "student") Primary("초5 약분과 통분 · 시작 / 이어하기", !s.busy, vm::openStudy)
+                else Primary("약분과 통분 · 학생별 학습 기록", !s.busy, vm::openRecords)
                 if (s.courses.isEmpty() && !s.busy) Text(if (user.role == "instructor") "등록된 강좌가 없습니다." else "공개된 강좌가 없습니다.", color = Muted)
                 s.courses.forEach { course ->
                     Row(Modifier.fillMaxWidth().mockCard { if (!s.busy) vm.openCourse(course) }.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {

@@ -13,6 +13,7 @@ import uuid
 from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
+import fraction_study
 
 DATA = Path(os.environ.get('PROMATH_DATA', './data')).resolve()
 MAX_UPLOAD = 512 * 1024 * 1024
@@ -42,6 +43,7 @@ def initialize():
         CREATE TABLE IF NOT EXISTS attempts(bucket TEXT NOT NULL, at REAL NOT NULL);
         CREATE INDEX IF NOT EXISTS attempts_bucket ON attempts(bucket,at);
         ''')
+        fraction_study.schema(con)
 
 @contextlib.asynccontextmanager
 async def lifespan(app):
@@ -131,7 +133,7 @@ class Publication(BaseModel):
     published: bool
 
 @app.get('/health')
-def health(): return {'status':'ok','version':'0.4.0'}
+def health(): return {'status':'ok','version':'0.4.1-winter'}
 
 @app.post('/auth/signup',status_code=201)
 def signup(body: Signup, request: Request):
@@ -265,6 +267,8 @@ def file(lesson_id: str,user=Depends(current_user)):
     with db() as con: asset = con.execute('SELECT * FROM assets WHERE id=?',(lesson['asset_id'],)).fetchone()
     if not asset: raise HTTPException(404,'등록된 강의 파일이 없습니다.')
     return FileResponse(DATA/'uploads'/asset['storage_name'],media_type=asset['mime'],filename=asset['filename'],content_disposition_type='inline')
+
+fraction_study.register(app, db, current_user, instructor)
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser()

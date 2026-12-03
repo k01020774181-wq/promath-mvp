@@ -10,12 +10,13 @@ android {
         applicationId = "com.promath.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4.0-platform"
+        versionCode = 5
+        versionName = "0.4.1-winter"
         val apiUrl = providers.gradleProperty("promathApiUrl").getOrElse("")
         buildConfigField("String", "API_BASE_URL", "\"${apiUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
     }
     buildFeatures { compose = true; buildConfig = true }
+    buildTypes { debug { applicationIdSuffix = ".winterpilot" } }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
